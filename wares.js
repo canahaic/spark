@@ -3,13 +3,33 @@
   'use strict';
   const cap = w => w[0].toUpperCase() + w.slice(1), up = w => w.toUpperCase();
   // [name, how much more it sells for, color, ink]
-  const GRADE = [['Wobbly', .7, '#d9c8ad', '#5d4a33'], ['Decent', 1, '#c9dcae', '#36521f'], ['Fine', 1.3, '#a9d8e0', '#17495a'], ['Superb', 1.7, '#cdb9ee', '#46297a'], ['Dazzling', 2.2, '#ffd06e', '#5b3503'], ['Legendary', 3, '#ff9f7a', '#5e1c08']];
+  const GRADE = [['Wobbly', .5, '#d9c8ad', '#5d4a33'], ['Decent', 1, '#c9dcae', '#36521f'], ['Fine', 2, '#a9d8e0', '#17495a'], ['Superb', 4, '#cdb9ee', '#46297a'], ['Dazzling', 8, '#ffd06e', '#5b3503'], ['Legendary', 16, '#ff9f7a', '#5e1c08']];
   // How well the enchanting went: how far each spark passed its goal, less for every flaw, and a little for incantations
-  const score = (S, crosses) => { const l = (S.log || []).filter(r => r >= 1); if (!l.length) return Math.min(2, Math.log2(Math.max(1, S.over || 1))); const t = l.reduce((a, r) => a + Math.min(4.5, Math.log2(r)), 0) / l.length; return t - .3 * S.flaws + .08 * Math.min(6, crosses); };
-  const CUT = [.25, .7, 1.3, 2.1, 3], grade = q => CUT.filter(c => q >= c).length;
+  const score = (S, crosses) => { const l = (S.log || []).filter(r => r >= 1); if (!l.length) return Math.min(2, Math.log2(Math.max(1, S.over || 1))); const t = l.reduce((a, r) => a + Math.min(9, Math.log2(r)), 0) / l.length; return t - .3 * S.flaws + .08 * Math.min(6, crosses); };
+  const CUT = [.4, 2.2, 4, 5.8, 7.6], grade = q => CUT.filter(c => q >= c).length;
 
   // "When rung," comes from the shape, the rest of the sentence from the ability of its strongest spell
   const WHEN = { lantern: 'When lit', cauldron: 'When stirred', book: 'When opened', hat: 'When worn', clock: 'At midnight', mirror: 'When you look into it', bell: 'When rung', locket: 'When held close', crown: 'When worn', phoenix: 'When kept warm', wand: 'When waved', boots: 'With every step', teapot: 'When poured', ring: 'When turned three times', cloak: 'When swirled', broom: 'When swept with', compass: 'When lost', umbrella: 'When opened indoors' };
+  // For every other word, by what kind of thing it is
+  const WHENOF = { animal: 'When fed', plant: 'When watered', person: 'When asked nicely', body: 'When tickled', food: 'When served warm', clothes: 'When worn', home_thing: 'When touched', tool: 'When used', music: 'When played', game: 'When you win', building: 'When you knock', vehicle: 'When it sets off', nature: 'When the wind turns', feeling: 'When you sigh', talk: 'When spoken aloud', money: 'When counted', shape: 'When turned around', sparkle: 'When waved', science: 'When shaken', number: 'When counted', action: 'When nobody is looking', color: 'In the right light', idea: 'When you think about it' };
+  const whenOf = w => WHEN[w] || WHENOF[root.Pics.top(w)] || 'When used';
+  // What customers ask for: [level it starts at, what to call the group, the things]
+  const WISH = [
+    [1, 'kitchen things', 'teapot cauldron jug bowl spoon mug bottle bucket basket candle lantern kettle fork plate jar'],
+    [1, 'treats', 'cake cookie pie donut apple soup bread cheese pizza cupcake honey lollipop'],
+    [2, 'clothes', 'hat boots scarf glove sock coat dress belt cloak slippers sweater mitten apron cape'],
+    [2, 'flowers and trees', 'rose tulip sunflower daisy cactus mushroom fern ivy acorn bouquet'],
+    [3, 'things for the home', 'mirror broom pillow blanket chair lamp rug clock vase stool bell key'],
+    [3, 'toys', 'kite doll balloon yoyo puzzle robot puppet ball swing'],
+    [4, 'pets', 'cat dog rabbit owl frog parrot hedgehog turtle mouse fish goose pony'],
+    [4, 'tools', 'hammer shovel ladder wand compass telescope axe anvil magnet umbrella rope saw'],
+    [5, 'instruments', 'flute drum harp violin trumpet guitar piano bagpipe harmonica banjo'],
+    [6, 'jewels', 'ring necklace locket bracelet diamond crown tiara pearl brooch medal'],
+    [7, 'things for a quest', 'sword shield map torch dagger helmet potion scroll tent bow backpack'],
+    [8, 'ways to travel', 'boat sled carriage bicycle airship canoe rocket train sailboat unicycle'],
+    [9, 'creatures', 'dragon unicorn griffin phoenix mermaid fairy goblin ghost yeti gnome'],
+    [10, 'wonders', 'castle lighthouse volcano island rainbow moon star fountain windmill comet']
+  ];
   const DOES = {
     p: ['it brews a strong tea that tastes of {w}', 'it bubbles and burps the word “{w}”', 'it turns the nearest drink into {w}'], u: ['it sets fire to anything called {w}', 'it glows red and smells of burnt {w}', 'it toasts bread, and prints “{w}” on every slice'],
     s: ['it covers the room in snow shaped like {w}', 'it freezes one sock, always the left', 'it chills soup and shouts “{w}”'], r: ['it fires a small bolt at the word “{w}”', 'it points straight at the closest {w}', 'it zaps whoever said {w} last'],
@@ -54,22 +74,19 @@
     phoenix: ['phoenix egg eggs', 'nest', 'bird eagle chick hen dragon', 'fire ash flame feather wing sunrise chicken']
   };
   const TIERS = Object.fromEntries(Object.entries(NEAR).map(([k, l]) => { const o = new Map(); l.forEach((t, i) => t.split(' ').forEach(w => { if (!o.has(w)) o.set(w, 4 - i); })); return [k, o]; }));
-  const near = (K, w, item) => { if (!w) return 0; const t = TIERS[item], n = t.get(w) || t.get(w.replace(/s$/, '')); if (n) return n; const f = K.trait(w).fam; return f !== 'I' && f === K.trait([...t.keys()][0]).fam ? 1 : 0; };
-  // The shape a word turns into when it is a thing we can draw, and how surely
-  const home = w => { let b = ['', 0]; for (const k in TIERS) { const n = TIERS[k].get(w) || 0; if (n > b[1] && (k !== 'phoenix' || n > 2)) b = [k, n]; } return b; };
-  const words = item => [...TIERS[item]].filter(q => q[1] > 0);
+  const near = (w, item) => { if (!w) return 0; const t = TIERS[item], n = t && (t.get(w) || t.get(w.replace(/s$/, ''))) || 0; return Math.max(n, root.Pics.near(w, item)); };
   // What somebody pays for each closeness
-  const CLOSE = [['Nothing like it', .5, '#e3c4bd', '#6d2a1f'], ['A stretch', .8, '#e8d6a8', '#5d4310'], ['Close', 1.1, '#c9dcae', '#36521f'], ['Very close', 1.35, '#a9d8e0', '#17495a'], ['Exactly right', 1.6, '#ffd06e', '#5b3503']];
+  const CLOSE = [['Nothing like it', .4, '#e3c4bd', '#6d2a1f'], ['A stretch', .7, '#e8d6a8', '#5d4310'], ['Close', 1, '#c9dcae', '#36521f'], ['Very close', 1.4, '#a9d8e0', '#17495a'], ['Exactly right', 2, '#ffd06e', '#5b3503']];
   const pick = (l, h) => l[(h >>> 0) % l.length], fill = (t, w) => t.split('{w}').join(up(w));
 
   // Everything about a finished item. K is the crafting code, z the item that was made, S how it went
   const finish = (K, z, S) => {
     const L = w => K.look(w) || {}, sum = S.sum || {}, on = S.b, all = [...new Set(on.concat(on.flatMap(b => b.mods)).map(i => i.w))], X = [...new Set(K.crosses(S).map(c => c.w))], best = [...new Set(on.map(b => b.w))].sort((a, b) => (sum[b] || 0) - (sum[a] || 0) || K.powerOf(b) - K.powerOf(a));
-    const q = score(S, X.length), g = grade(q), h = K.hashOf(best.slice(0, 3).join('') + z.item), base = K.ITEMS[z.item].n, a = all.concat(best).filter(w => L(w).m && !L(w).n && w !== z.word).sort((p, r) => K.powerOf(r) - K.powerOf(p))[0], lead = best.find(w => w !== z.word && w.length > 2) || best[0] || z.word || 'magic', two = best.find(w => w !== lead && w !== z.word) || z.word || lead;
+    const q = score(S, X.length), g = grade(q), h = K.hashOf(best.slice(0, 3).join('') + z.item), base = z.word ? cap(z.word) : K.ITEMS[z.item].n, a = all.concat(best).filter(w => L(w).m && !L(w).n && w !== z.word).sort((p, r) => K.powerOf(r) - K.powerOf(p))[0], lead = best.find(w => w !== z.word && w.length > 2) || best[0] || z.word || 'magic', two = best.find(w => w !== lead && w !== z.word) || z.word || lead;
     const of = !z.word && !base.toLowerCase().includes(lead) ? ` of ${cap(lead)}` : '', name = `${g > 4 ? 'The ' : ''}${a ? cap(a) + ' ' : ''}${z.word ? z.name : base + of}`, k = K.abilityOf(lead), f = K.trait(two).fam;
-    const text = [`${WHEN[z.item] || 'When used'}, ${fill(pick(DOES[k] || DOES.q, h), lead)}.`, fill(pick(HABIT[f] || HABIT.I, h >>> 5), two), pick(TAIL[g], h >>> 9)].join(' ');
-    const words = [...new Set(all.concat(best, S.seen || [], X))], base$ = z.price || K.ITEMS[z.item].price, left = Math.round((S.res.t + S.res.o + S.res.m) / 6);
-    return { item: z.item, word: z.word || '', name, text, g, q: +q.toFixed(2), top: best.slice(0, 3), words, n: on.length, x: X.length, cracks: S.flaws, k, price: Math.round(base$ * GRADE[g][1]) + Math.min(15, left) };
+    const text = [`${z.word ? whenOf(z.word) : WHEN[z.item] || 'When used'}, ${fill(pick(DOES[k] || DOES.q, h), lead)}.`, fill(pick(HABIT[f] || HABIT.I, h >>> 5), two), pick(TAIL[g], h >>> 9)].join(' ');
+    const words = [...new Set(all.concat(best, S.seen || [], X))], base$ = z.price || K.ITEMS[z.item].price / 10, left = 1 + Math.min(10, (S.res.t + S.res.o + S.res.m) / 6) / 100;
+    return { item: z.item, word: z.word || '', name, text, g, q: +q.toFixed(2), top: best.slice(0, 3), words, n: on.length, x: X.length, cracks: S.flaws, k, price: Math.max(1, Math.round(base$ * GRADE[g][1] * left)) };
   };
-  root.Wares = { finish, near, home, words, CLOSE, GRADE, WHEN, score, grade, up, cap };
+  root.Wares = { finish, near, WISH, CLOSE, GRADE, CUT, WHEN, score, grade, up, cap };
 })(typeof window === 'undefined' ? globalThis : window);

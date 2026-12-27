@@ -1,5 +1,5 @@
 // Lets Sparkwright be installed and played offline. The newest files are used whenever there is a connection.
-const STORE = 'sparkwright', FILES = ['./', 'lexicon.js', 'powers.js', 'traits.js', 'atlas.js', 'cargo-art.js', 'toons.js', 'art.js', 'craft.js', 'wares.js', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png'], HOME = new URL('./', self.location).href;
+const STORE = 'sparkwright', FILES = ['./', 'lexicon.js', 'powers.js', 'traits.js', 'atlas.js', 'cargo-art.js', 'toons.js', 'art.js', 'craft.js', 'wares.js', 'rigs.js', 'pics-data.js', 'pics.js', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png'], HOME = new URL('./', self.location).href;
 self.addEventListener('install', e => e.waitUntil(caches.open(STORE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
